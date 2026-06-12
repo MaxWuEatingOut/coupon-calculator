@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>回購券保本計算器</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #111211;
+    --surface:   #1a1c1a;
+    --border:    #2a2d2a;
+    --accent:    #f5a623;
+    --accent-dim:#7a5112;
+    --green:     #4ade80;
+    --red:       #f87171;
+    --text:      #e8e8e4;
+    --muted:     #888985;
+    --radius:    12px;
+  }
+
+  html { font-size: 16px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 16px 80px;
+  }
+
+  /* ── header ── */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: clamp(26px, 5vw, 38px);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  /* ── layout ── */
+  .calculator {
+    width: 100%;
+    max-width: 780px;
+    display: grid;
+    gap: 24px;
+  }
+
+  /* ── card ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+  }
+  .card-title {
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 20px;
+  }
+
+  /* ── inputs grid ── */
+  .inputs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color .15s;
+  }
+  .input-wrap:focus-within { border-color: var(--accent); }
+  .prefix, .suffix {
+    padding: 0 10px;
+    font-size: 14px;
+    color: var(--muted);
+    background: var(--bg);
+    height: 42px;
+    display: flex;
+    align-items: center;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .prefix { border-right: 1px solid var(--border); }
+  .suffix { border-left: 1px solid var(--border); }
+  input[type="number"] {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    padding: 0 12px;
+    height: 42px;
+    width: 0;
+    font-family: inherit;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  /* ── highlight row ── */
+  .highlight-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .stat-card {
+    border-radius: 10px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .stat-card.breakeven {
+    background: rgba(245,166,35,0.08);
+    border: 1px solid var(--accent-dim);
+  }
+  .stat-card.profit {
+    background: rgba(74,222,128,0.06);
+    border: 1px solid rgba(74,222,128,0.2);
+  }
+  .stat-card.loss {
+    background: rgba(248,113,113,0.06);
+    border: 1px solid rgba(248,113,113,0.2);
+  }
+  .stat-label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .stat-value {
+    font-size: clamp(28px, 5vw, 38px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .stat-card.breakeven .stat-value { color: var(--accent); }
+  .stat-card.profit .stat-value { color: var(--green); }
+  .stat-card.loss .stat-value { color: var(--red); }
+  .stat-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* ── breakdown table ── */
+  .breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .breakdown-row:last-child { border-bottom: none; }
+  .breakdown-row .row-label { color: var(--muted); }
+  .breakdown-row .row-val { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .breakdown-row.total .row-label { color: var(--text); font-weight: 600; }
+  .breakdown-row.total { margin-top: 4px; }
+  .breakdown-row.total .row-val { font-size: 16px; }
+  .val-green { color: var(--green); }
+  .val-red   { color: var(--red); }
+  .val-accent { color: var(--accent); }
+
+  /* ── scenario slider ── */
+  .scenario-section { display: flex; flex-direction: column; gap: 12px; }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .slider-label span { font-weight: 600; color: var(--text); }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px rgba(245,166,35,0.2);
+    transition: box-shadow .15s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 0 6px rgba(245,166,35,0.2);
+  }
+
+  /* ── comparison mini table ── */
+  .compare-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .compare-table th {
+    text-align: right;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+    padding: 0 8px 10px;
+  }
+  .compare-table th:first-child { text-align: left; }
+  .compare-table td {
+    padding: 9px 8px;
+    text-align: right;
+    border-top: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+  }
+  .compare-table td:first-child { text-align: left; color: var(--muted); }
+  .compare-table tr.active-row td { background: rgba(245,166,35,0.06); }
+  .compare-table tr.active-row td:first-child {
+    color: var(--accent);
+    font-weight: 700;
+    position: relative;
+  }
+  .compare-table tr.active-row td:first-child::before {
+    content: '▶';
+    font-size: 8px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  /* ── footer note ── */
+  .footer-note {
+    margin-top: 36px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    max-width: 480px;
+    line-height: 1.7;
+  }
+  .footer-note a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 520px) {
+    .card { padding: 22px 18px; }
+    .highlight-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="eyebrow">回購券設計工具</div>
+  <h1>刮刮樂保本計算器</h1>
+  <p class="subtitle">調整折扣金額，找出不侵蝕毛利的最佳消費門檻</p>
+</div>
+
+<div class="calculator">
+
+  <!-- 基本參數 -->
+  <div class="card">
+    <div class="card-title">基本參數</div>
+    <div class="inputs-grid">
+      <div class="field">
+        <label>平均客單價</label>
+        <div class="input-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="avg_spend" value="100" min="1">
+        </div>
+      </div>
+      <div class="field">
+        <label>食材成本率</label>
+        <div class="input-wrap">
+          <input type="number" id="cogs_rate" value="50" min="1" max="99">
+          <span class="suffix">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>印刷總費用</label>
+        <div class="input-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="print_total" value="2550" min="0">
+        </div>
+      </div>
+      <div class="field">
+        <label>印刷總張數</label>
+        <div class="input-wrap">
+          <input type="number" id="print_qty" value="1000" min="1">
+          <span class="suffix">張</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>預估兌換率</label>
+        <div class="input-wrap">
+          <input type="number" id="redeem_rate" value="20" min="1" max="100">
+          <span class="suffix">%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 折扣設定（主變數） -->
+  <div class="card">
+    <div class="card-title">給客折扣（主要變數）</div>
+    <div class="scenario-section">
+      <div class="slider-label">
+        折扣金額：<span id="discount_display">$20</span>
+      </div>
+      <input type="range" id="discount_slider" min="5" max="200" step="5" value="20">
+      <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:-4px;">
+        <span>$5</span><span>$200</span>
+      </div>
+    </div>
+    <div style="margin-top:16px;">
+      <div class="field">
+        <label>或直接輸入折扣金額</label>
+        <div class="input-wrap" style="max-width:160px;">
+          <span class="prefix">$</span>
+          <input type="number" id="discount_input" value="20" min="1">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 關鍵數字 -->
+  <div class="highlight-row" id="highlight-row">
+    <div class="stat-card breakeven">
+      <div class="stat-label">保本消費門檻</div>
+      <div class="stat-value" id="breakeven_val">—</div>
+      <div class="stat-sub" id="breakeven_sub"></div>
+    </div>
+    <div class="stat-card profit" id="profit_card">
+      <div class="stat-label">設定門檻下的淨毛利</div>
+      <div class="stat-value" id="profit_val">—</div>
+      <div class="stat-sub" id="profit_sub"></div>
+    </div>
+  </div>
+
+  <!-- 成本明細 -->
+  <div class="card">
+    <div class="card-title">成本明細（按保本門檻計算）</div>
+    <div class="breakdown">
+      <div class="breakdown-row">
+        <span class="row-label">顧客消費金額</span>
+        <span class="row-val" id="b_spend">—</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="row-label">給客折扣</span>
+        <span class="row-val val-red" id="b_discount">—</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="row-label">實收金額</span>
+        <span class="row-val" id="b_revenue">—</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="row-label">食材成本</span>
+        <span class="row-val val-red" id="b_cogs">—</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="row-label">印刷攤銷成本（每張有效券）</span>
+        <span class="row-val val-red" id="b_print">—</span>
+      </div>
+      <div class="breakdown-row total">
+        <span class="row-label">淨毛利</span>
+        <span class="row-val val-accent" id="b_profit">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 門檻對比表 -->
+  <div class="card">
+    <div class="card-title">消費門檻比較</div>
+    <table class="compare-table" id="compare_table">
+      <thead>
+        <tr>
+          <th>消費門檻</th>
+          <th>顧客實付</th>
+          <th>食材成本</th>
+          <th>淨毛利</th>
+          <th>vs 無折扣</th>
+        </tr>
+      </thead>
+      <tbody id="compare_body"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<p class="footer-note">
+  計算僅考慮食材成本與印刷攤銷，未含人力、租金等固定成本。<br>
+  保本門檻 = 折扣金額 + 原客單 × (1 + 印刷攤銷 / 原毛利)
+</p>
+
+<script>
+  const ids = ['avg_spend','cogs_rate','print_total','print_qty','redeem_rate','discount_input','discount_slider'];
+  const $ = id => document.getElementById(id);
+
+  function fmt(n, decimals=0) {
+    return '$' + n.toFixed(decimals).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function fmtDiff(n) {
+    if (n > 0) return `<span class="val-green">+${fmt(n,1)}</span>`;
+    if (n < 0) return `<span class="val-red">${fmt(n,1)}</span>`;
+    return `<span style="color:var(--muted)">持平</span>`;
+  }
+
+  function compute() {
+    const avg      = parseFloat($('avg_spend').value)    || 100;
+    const cogsR    = parseFloat($('cogs_rate').value)    / 100 || 0.5;
+    const printT   = parseFloat($('print_total').value)  || 2550;
+    const printQ   = parseFloat($('print_qty').value)    || 1000;
+    const redeemR  = parseFloat($('redeem_rate').value)  / 100 || 0.2;
+    const discount = parseFloat($('discount_input').value) || 20;
+
+    const baseCogs   = avg * cogsR;
+    const baseProfit = avg * (1 - cogsR);
+    const printPerUnit = printT / printQ;
+    const printEffective = printPerUnit / redeemR; // 攤銷到每張有效券
+
+    // 保本門檻：Y * (1-cogsR) - discount - printEffective = baseProfit
+    // Y * (1-cogsR) = baseProfit + discount + printEffective
+    const breakevenRaw = (baseProfit + discount + printEffective) / (1 - cogsR);
+    const breakevenRounded = Math.ceil(breakevenRaw / 10) * 10; // 無條件進位到整十
+
+    $('breakeven_val').textContent = fmt(breakevenRounded);
+    $('breakeven_sub').textContent = `精確保本值 ${fmt(breakevenRaw,1)}，取整至 ${fmt(breakevenRounded)}`;
+
+    // 以保本門檻計算明細
+    const spend    = breakevenRounded;
+    const cogs     = spend * cogsR;
+    const revenue  = spend - discount;
+    const profit   = spend * (1 - cogsR) - discount - printEffective;
+    const diffVsBase = profit - baseProfit;
+
+    $('b_spend').textContent    = fmt(spend);
+    $('b_discount').textContent = `-${fmt(discount)}`;
+    $('b_revenue').textContent  = fmt(revenue);
+    $('b_cogs').textContent     = `-${fmt(cogs,1)}`;
+    $('b_print').textContent    = `-${fmt(printEffective,2)}`;
+    $('b_profit').textContent   = fmt(profit,1);
+
+    $('profit_val').textContent = fmt(profit,1);
+    $('profit_sub').textContent = `原毛利 ${fmt(baseProfit,1)}，差值 ${diffVsBase>=0?'+':''}${diffVsBase.toFixed(1)}`;
+
+    const profitCard = $('profit_card');
+    profitCard.className = 'stat-card ' + (profit >= baseProfit ? 'profit' : 'loss');
+
+    // 比較表：在保本門檻前後各兩檔
+    const steps = [-40, -20, 0, 20, 50, 100].map(d => breakevenRounded + d);
+    const uniqueSteps = [...new Set(steps.map(s => Math.max(discount+1, s)))];
+
+    const tbody = $('compare_body');
+    tbody.innerHTML = '';
+    uniqueSteps.forEach(threshold => {
+      const p = threshold * (1 - cogsR) - discount - printEffective;
+      const diff = p - baseProfit;
+      const isActive = threshold === breakevenRounded;
+      const tr = document.createElement('tr');
+      if (isActive) tr.className = 'active-row';
+      tr.innerHTML = `
+        <td>${isActive ? '' : ''}${fmt(threshold)}</td>
+        <td>${fmt(threshold - discount)}</td>
+        <td>-${fmt(threshold * cogsR, 1)}</td>
+        <td>${fmt(p,1)}</td>
+        <td>${fmtDiff(diff)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // sync slider <-> input
+  $('discount_slider').addEventListener('input', e => {
+    $('discount_input').value = e.target.value;
+    $('discount_display').textContent = '$' + e.target.value;
+    compute();
+  });
+  $('discount_input').addEventListener('input', e => {
+    const v = Math.min(Math.max(parseInt(e.target.value)||5, 5), 500);
+    $('discount_slider').value = Math.min(v, 200);
+    $('discount_display').textContent = '$' + v;
+    compute();
+  });
+
+  // other inputs
+  ['avg_spend','cogs_rate','print_total','print_qty','redeem_rate'].forEach(id => {
+    $(id).addEventListener('input', compute);
+  });
+
+  compute();
+</script>
+</body>
+</html>
